@@ -1,0 +1,53 @@
+name: Build Windows app
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Build the executable
+        run: pyinstaller taskboard.spec --noconfirm
+
+      - name: Upload the app
+        uses: actions/upload-artifact@v4
+        with:
+          name: MtTaskBoard-windows
+          path: dist/MtTaskBoard.exe
+          if-no-files-found: error
+
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Install the Qt runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-render-util0 libxcb-shape0 libxkbcommon-x11-0 libegl1 xvfb
+
+      - name: Run the suite
+        run: xvfb-run -a python -m pytest tests/ -q
